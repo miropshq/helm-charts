@@ -11,7 +11,7 @@ The chart installs the operator, its RBAC, the reports service, the optional rem
 ## Requirements
 
 - Kubernetes 1.31 or newer
-- Helm 3.x
+- Helm 3.14 or newer (for `--reset-then-reuse-values`)
 
 ## Install
 
@@ -85,8 +85,8 @@ By default the report lives inside the operator pod: it's lost on a restart and 
 Upgrade analysis is off by default; with it off, an UpgradeAnalysis is never processed. Enable it first:
 
 ```sh
-helm upgrade mirops oci://ghcr.io/miropshq/charts/mirops --namespace mirops \
-  --reuse-values --set upgrade.enabled=true
+helm upgrade mirops oci://ghcr.io/miropshq/charts/mirops --namespace mirops --version 0.2.1 \
+  --reset-then-reuse-values --set upgrade.enabled=true
 ```
 
 Then create the analysis (cluster-scoped, no namespace):
@@ -174,7 +174,7 @@ curl http://localhost:8084/reports/upgrade-check.mirops
 
 See the complete, commented [`values.yaml`](values.yaml) for probes, leader election, image-pull settings and the remediation manager's own resources.
 
-> **Changing values with `--reuse-values`.** `--set key={}` or `--set key=null` doesn't remove a nested key from the values Helm reuses. To drop one, write the current values to a file (`helm get values mirops -n mirops -o yaml > values.yaml`), edit it, and run `helm upgrade -f values.yaml` without `--reuse-values`.
+> **Removing a value you set.** `--set key={}` or `--set key=null` doesn't remove a nested key from the values `--reset-then-reuse-values` (or `--reuse-values`) carries over. To drop one, write the current values to a file (`helm get values mirops -n mirops -o yaml > values.yaml`), edit it, and run `helm upgrade --version 0.2.1 -f values.yaml` without a reuse flag.
 
 ## Compatibility matrix version
 
@@ -185,12 +185,12 @@ Upgrade analysis checks add-ons against a compatibility matrix. By default the o
 ```sh
 # always the newest matrix (non-prod / stay current)
 helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops \
-  --namespace mirops --create-namespace \
+  --namespace mirops --create-namespace --version 0.2.1 --reset-then-reuse-values \
   --set compatMatrix.enabled=true --set compatMatrix.version=latest
 
 # pin a date tag (reproducible; recommended for production)
 helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops \
-  --namespace mirops --create-namespace \
+  --namespace mirops --create-namespace --version 0.2.1 --reset-then-reuse-values \
   --set compatMatrix.enabled=true --set compatMatrix.version=v2026.09.03
 ```
 
@@ -223,14 +223,14 @@ The chart creates no cloud credentials. For S3 or Azure Blob reports, give the o
 On AWS EKS, use IRSA — annotate the service account with an IAM role that can write the bucket:
 
 ```sh
-helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops -n mirops \
+helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops -n mirops --version 0.2.1 --reset-then-reuse-values \
   --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=<role-arn>
 ```
 
 On AKS, set the pod label and the identity client-id (and, when the cluster's default OIDC tenant isn't the identity's — e.g. cross-tenant — the tenant-id):
 
 ```sh
-helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops -n mirops \
+helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops -n mirops --version 0.2.1 --reset-then-reuse-values \
   --set-string podLabels."azure\.workload\.identity/use"=true \
   --set serviceAccount.annotations."azure\.workload\.identity/client-id"=<client-id> \
   --set serviceAccount.annotations."azure\.workload\.identity/tenant-id"=<tenant-id>   # optional
