@@ -11,19 +11,24 @@ The chart installs the operator, its RBAC, the reports service, the optional rem
 ## Requirements
 
 - Kubernetes 1.31 or newer
-- Helm 3.14 or newer
+- **Helm 3.14 or newer** — Helm 4 works too. Check yours with `helm version`.
 
-| What you run | Helm 3.7 or older | Helm 3.8 – 3.13 | Helm 3.14 or newer, Helm 4 |
-| --- | --- | --- | --- |
-| `helm install`, `show values`, `pull`, `template`, `uninstall` | ❌ can't pull OCI charts | ✅ | ✅ |
-| `helm upgrade` / `upgrade --install` with `--reset-then-reuse-values` | ❌ | ❌ no such flag | ✅ |
+| Your Helm | Install | Upgrade, with the commands in this README |
+| --- | --- | --- |
+| 3.14 or newer, or Helm 4 | ✅ | ✅ |
+| 3.8 – 3.13 | ✅ | ⚠️ use the command below |
+| 3.7 or older | ❌ it can't download OCI charts — update Helm | ❌ |
 
-On Helm 3.8 – 3.13, use `--reuse-values` instead. Changing a value on the same chart version (`--set upgrade.enabled=true`, for one) works as is; to move to a new chart version, also set the image tags — `--reuse-values` keeps the old chart's defaults:
+**Why 3.14:** the upgrade commands use `--reset-then-reuse-values`. It keeps the values you set — an IRSA role, `upgrade.enabled` — and takes everything else from the new chart, the operator image included. Helm added it in 3.14.
+
+**On Helm 3.8 – 3.13**, use `--reuse-values` instead. It keeps your values, but also the old chart's image — so when you move to a new chart version, set the image yourself:
 
 ```sh
 helm upgrade mirops oci://ghcr.io/miropshq/charts/mirops --namespace mirops --version 0.2.1 \
   --reuse-values --set image.tag=v0.2.1 --set remediation.image.tag=v0.2.1
 ```
+
+Changing a value on the chart version you already run — turning upgrade analysis on or off, for one — only needs `--reuse-values`.
 
 ## Install
 
@@ -94,7 +99,7 @@ By default the report lives inside the operator pod: it's lost on a restart and 
 
 ## Create An Analysis
 
-Upgrade analysis is off by default; with it off, an UpgradeAnalysis is never processed. Enable it first:
+Upgrade analysis is **off** by default, and while it's off no UpgradeAnalysis is processed. **Turn it on** first:
 
 ```sh
 helm upgrade mirops oci://ghcr.io/miropshq/charts/mirops --namespace mirops --version 0.2.1 \
@@ -120,14 +125,14 @@ kubectl get upgradeanalysis
 kubectl describe upgradeanalysis upgrade-check
 ```
 
-To turn it off again:
+**Turn it off** the same way:
 
 ```sh
 helm upgrade mirops oci://ghcr.io/miropshq/charts/mirops --namespace mirops --version 0.2.1 \
   --reset-then-reuse-values --set upgrade.enabled=false
 ```
 
-The ClusterMirror keeps running either way. Existing UpgradeAnalyses stay as they are, but none is processed while it's off; the mirror report's `upgrade.enabled` says it's off, and Headlamp shows it.
+While it's off, the operator processes no UpgradeAnalysis: the ones you have keep their last result, and new ones get no result. The mirror report's `upgrade.enabled` is `false`, and Headlamp says upgrade analysis is turned off. The ClusterMirror keeps running either way.
 
 ## Read The Reports
 
