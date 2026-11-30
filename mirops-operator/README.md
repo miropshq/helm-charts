@@ -11,7 +11,19 @@ The chart installs the operator, its RBAC, the reports service, the optional rem
 ## Requirements
 
 - Kubernetes 1.31 or newer
-- Helm 3.14 or newer (for `--reset-then-reuse-values`)
+- Helm 3.14 or newer
+
+| What you run | Helm 3.7 or older | Helm 3.8 – 3.13 | Helm 3.14 or newer, Helm 4 |
+| --- | --- | --- | --- |
+| `helm install`, `show values`, `pull`, `template`, `uninstall` | ❌ can't pull OCI charts | ✅ | ✅ |
+| `helm upgrade` / `upgrade --install` with `--reset-then-reuse-values` | ❌ | ❌ no such flag | ✅ |
+
+On Helm 3.8 – 3.13, use `--reuse-values` instead. Changing a value on the same chart version (`--set upgrade.enabled=true`, for one) works as is; to move to a new chart version, also set the image tags — `--reuse-values` keeps the old chart's defaults:
+
+```sh
+helm upgrade mirops oci://ghcr.io/miropshq/charts/mirops --namespace mirops --version 0.2.1 \
+  --reuse-values --set image.tag=v0.2.1 --set remediation.image.tag=v0.2.1
+```
 
 ## Install
 
@@ -108,7 +120,14 @@ kubectl get upgradeanalysis
 kubectl describe upgradeanalysis upgrade-check
 ```
 
-To turn it off again, `--set upgrade.enabled=false`. The ClusterMirror keeps running either way.
+To turn it off again:
+
+```sh
+helm upgrade mirops oci://ghcr.io/miropshq/charts/mirops --namespace mirops --version 0.2.1 \
+  --reset-then-reuse-values --set upgrade.enabled=false
+```
+
+The ClusterMirror keeps running either way. Existing UpgradeAnalyses stay as they are, but none is processed while it's off; the mirror report's `upgrade.enabled` says it's off, and Headlamp shows it.
 
 ## Read The Reports
 
@@ -223,14 +242,14 @@ The chart creates no cloud credentials. For S3 or Azure Blob reports, give the o
 On AWS EKS, use IRSA — annotate the service account with an IAM role that can write the bucket:
 
 ```sh
-helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops -n mirops --version 0.2.1 --reset-then-reuse-values \
+helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops -n mirops --create-namespace --version 0.2.1 --reset-then-reuse-values \
   --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=<role-arn>
 ```
 
 On AKS, set the pod label and the identity client-id (and, when the cluster's default OIDC tenant isn't the identity's — e.g. cross-tenant — the tenant-id):
 
 ```sh
-helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops -n mirops --version 0.2.1 --reset-then-reuse-values \
+helm upgrade --install mirops oci://ghcr.io/miropshq/charts/mirops -n mirops --create-namespace --version 0.2.1 --reset-then-reuse-values \
   --set-string podLabels."azure\.workload\.identity/use"=true \
   --set serviceAccount.annotations."azure\.workload\.identity/client-id"=<client-id> \
   --set serviceAccount.annotations."azure\.workload\.identity/tenant-id"=<tenant-id>   # optional
