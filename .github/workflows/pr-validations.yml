@@ -28,7 +28,7 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@v3
         with:
-          version: 'latest'
+          version: v3.14.0   # the minimum the docs ask for; 'latest' fell back to v3.9.0 without a token
           
       - name: Helm template (render all manifests)
         working-directory: ${{ env.CHART_DIR }}
