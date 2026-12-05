@@ -1,12 +1,10 @@
 # Security Policy
 
-This repository ships the `mirops-operator` Helm chart that deploys mirops into a Kubernetes cluster.
-We take its security seriously and appreciate responsible disclosure.
+helm-charts ships the Helm chart that installs the Mirops operator (`oci://ghcr.io/miropshq/charts/mirops`, also listed on Artifact Hub). We take its security seriously and appreciate responsible disclosure.
 
 ## Supported versions
 
-Security fixes land on the latest released chart version. We recommend always installing the most
-recent release.
+Security fixes land on the latest chart version. We recommend always installing the most recent one.
 
 | Version | Supported |
 | --- | --- |
@@ -23,8 +21,7 @@ Report privately through either channel:
   This opens a private advisory visible only to the maintainers.
 - **Email** — [security@mirops.com](mailto:security@mirops.com).
 
-Please include a description of the issue and its impact, steps to reproduce, and the affected chart
-version(s) and environment.
+Please include a description of the issue and its impact, steps to reproduce, and the affected chart version(s), your Helm and Kubernetes versions, and the values you installed with (redacted).
 
 ### What to expect
 
@@ -34,11 +31,14 @@ version(s) and environment.
 
 ## Scope & hardening notes
 
-The chart provisions the operator's **RBAC**, service accounts, and deployments. When installing:
+- **RBAC.** The chart creates two ClusterRoles. The **controller manager** reads cluster state and writes
+  only Mirops' own resources, its CRDs, leases and events. The **remediation manager** can delete pods,
+  scale Deployments and cordon nodes — only to run a RemediationPlan a person approved. Review both
+  before widening them.
+- **Report destinations.** For S3 or Azure Blob, prefer cloud identity (IRSA or EKS Pod Identity, Azure
+  Workload Identity, set through the service account's annotations) over long-lived keys.
+- **The report service.** `mirops-reports` (port 8084) serves reports over plain HTTP inside the cluster
+  with no authentication. Restrict it with a NetworkPolicy if that matters in your cluster.
+- **Reports are sensitive** — they list workloads, namespaces, volumes and versions.
 
-- Review the bundled roles before widening them — grant the **least privilege** your use requires.
-- Prefer **cloud-native identity** (IRSA on EKS, Workload Identity on AKS) over long-lived credentials
-  for remote report destinations (S3 / Azure Blob).
-- Treat generated **reports** as sensitive — they enumerate workloads, namespaces, and versions.
-
-Thank you for helping keep mirops and its users safe.
+Thank you for helping keep Mirops and its users safe.
