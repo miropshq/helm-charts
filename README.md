@@ -1,5 +1,9 @@
 # Mirops Helm charts
 
+[![Chart](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fartifacthub.io%2Fapi%2Fv1%2Fpackages%2Fhelm%2Fmirops-operator%2Fmirops&query=%24.version&label=chart)](https://artifacthub.io/packages/helm/mirops-operator/mirops)
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/mirops-operator)](https://artifacthub.io/packages/helm/mirops-operator/mirops)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 Helm charts for **Mirops** — the live Kubernetes Cluster Mirror: a dependency graph of your cluster, the blast radius of whatever is down, and the risk per namespace, rebuilt continuously. Upgrade analysis is opt-in.
 
 ## Chart
